@@ -1,0 +1,42 @@
+---
+componentName: arabos
+
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 960px,640px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         "ArabOS"
+    shortProductName:    "ArabOS"
+    version:             "1"
+    shortVersion:        "1"
+    versionedName:       "ArabOS v1"
+    shortVersionedName:  "ArabOS v1"
+    bootloaderEntryName: "ArabOS"
+    productUrl:          ""
+    supportUrl:          ""
+    knownIssuesUrl:      ""
+    releaseNotesUrl:     ""
+    donateUrl:           ""
+
+images:
+    productLogo:         "logo.png"
+    productIcon:         "logo.png"
+    productWelcome:      "welcome.png"
+
+slideshow:               "show.qml"
+slideshowAPI:            2
+
+style:
+    sidebarBackground:        "#1a1b23"
+    sidebarText:              "#ffffff"
+    sidebarTextCurrent:       "#ffffff"
+    sidebarBackgroundCurrent: "#e23a2f"
+    SidebarBackground:        "#1a1b23"
+    SidebarText:              "#ffffff"
+    SidebarTextSelect:        "#ffffff"
+    SidebarTextHighlight:     "#e23a2f"

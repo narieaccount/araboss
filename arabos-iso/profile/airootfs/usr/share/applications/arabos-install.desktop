@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Install ArabOS
+Name[ru]=Установить ArabOS
+Name[uk]=Встановити ArabOS
+Exec=sudo -E calamares
+Icon=arabos
+Terminal=false
+Categories=System;

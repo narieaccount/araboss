@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=ArabOS Appearance
+Name[ru]=Оформление ArabOS
+Comment=Themes, wallpaper, font and Dolphin view
+Comment[ru]=Темы, обои, шрифт и вид Dolphin
+Exec=arabos-appearance
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Qt;KDE;Settings;DesktopSettings;
+Keywords=theme;font;wallpaper;colors;тема;шрифт;обои;цвет;

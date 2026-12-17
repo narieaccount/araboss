@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=ArabOS Welcome
+Exec=arabos-welcome
+Icon=arabos
+Terminal=false
+X-KDE-autostart-phase=2

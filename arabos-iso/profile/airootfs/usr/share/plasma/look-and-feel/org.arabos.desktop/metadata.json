@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "Plasma/LookAndFeel",
+    "KPlugin": {
+        "Authors": [ { "Name": "Narie" } ],
+        "Description": "ArabOS default desktop",
+        "Id": "org.arabos.desktop",
+        "License": "GPLv2+",
+        "Name": "ArabOS",
+        "Version": "1"
+    },
+    "X-Plasma-APIVersion": "2"
+}

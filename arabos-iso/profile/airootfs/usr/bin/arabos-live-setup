@@ -1,0 +1,5 @@
+#!/bin/bash
+useradd -m -G wheel,audio,video,storage,input -s /bin/bash -c "ArabOS Live" live
+passwd -d live
+install -d -o live -g live /home/live/Desktop
+install -m 755 -o live -g live /usr/share/applications/arabos-install.desktop /home/live/Desktop/

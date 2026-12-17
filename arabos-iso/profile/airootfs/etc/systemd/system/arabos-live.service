@@ -1,0 +1,11 @@
+[Unit]
+Description=ArabOS live user
+Before=display-manager.service
+ConditionPathExists=!/home/live
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/arabos-live-setup
+
+[Install]
+WantedBy=multi-user.target

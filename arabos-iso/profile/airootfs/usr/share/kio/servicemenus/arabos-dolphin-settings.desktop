@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Service
+MimeType=inode/directory;
+Actions=arabosDolphinSettings
+X-KDE-Priority=TopLevel
+
+[Desktop Action arabosDolphinSettings]
+Name=Dolphin view (ArabOS)
+Name[ru]=Вид Dolphin (ArabOS)
+Icon=configure
+Exec=arabos-appearance --dolphin

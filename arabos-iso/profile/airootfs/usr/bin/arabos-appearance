@@ -1,0 +1,495 @@
+#!/usr/bin/env python3
+"""ArabOS Appearance: theme cards, custom accent, wallpaper, system font and Dolphin view."""
+import configparser
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from PyQt6.QtCore import QSize, Qt
+from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
+from PyQt6.QtWidgets import (
+    QApplication, QButtonGroup, QCheckBox, QColorDialog, QComboBox, QFontComboBox, QGridLayout,
+    QHBoxLayout, QLabel, QListWidget, QListWidgetItem, QPushButton, QRadioButton, QSlider,
+    QSpinBox, QStackedWidget, QToolButton, QVBoxLayout, QWidget,
+)
+
+SCHEMES_DIR = Path("/usr/share/color-schemes")
+USER_SCHEMES = Path.home() / ".local/share/color-schemes"
+WALLPAPERS = Path("/usr/share/wallpapers")
+LOGO = "/usr/share/arabos/logo.png"
+CONFIG = Path.home() / ".config"
+
+THEMES = [
+    ("ArabOSRed", "Красная"),
+    ("ArabOSBlue", "Синяя"),
+    ("ArabOSYellow", "Жёлтая"),
+    ("ArabOSWhite", "Белая"),
+    ("ArabOSBlack", "Чёрная"),
+]
+WALLS = [
+    ("ArabOS", "Красные"),
+    ("ArabOS-BlueYellow", "Сине-жёлтые"),
+    ("ArabOS-Light", "Светлые"),
+]
+ICON_SIZES = [16, 22, 32, 48, 64, 80, 96, 128, 160, 192, 256]
+TEMPLATE_ACCENT = "226,58,47"
+TEMPLATE_DARK = "187,51,42"
+TEMPLATE_LIGHT = "229,103,96"
+
+STYLE = """
+QWidget#root { background: #1e1618; color: #eeeef2; }
+QListWidget#nav { background: #241c1f; color: #eeeef2; border: none; padding: 12px 8px; font-size: 15px; }
+QListWidget#nav::item { padding: 10px 14px; border-radius: 10px; margin: 2px 0; }
+QListWidget#nav::item:selected { background: #e23a2f; color: white; }
+QLabel#h1 { font-size: 24px; font-weight: bold; }
+QLabel#hint { color: #9b989b; }
+QToolButton#card { background: #281c1e; border: 2px solid transparent; border-radius: 16px;
+    padding: 8px; color: #eeeef2; font-size: 14px; }
+QToolButton#card:hover { border-color: #5a4448; }
+QToolButton#card:checked { border-color: #e23a2f; }
+QPushButton { background: #e23a2f; color: white; border: none; border-radius: 12px;
+    padding: 9px 22px; font-weight: bold; }
+QPushButton:hover { background: #ef5045; }
+QPushButton#ghost { background: #30262a; }
+QLabel, QCheckBox, QRadioButton { color: #eeeef2; }
+QComboBox, QFontComboBox, QSpinBox { background: #281c1e; color: #eeeef2; border: 1px solid #4a3a3e;
+    border-radius: 8px; padding: 6px 10px; }
+QComboBox QAbstractItemView { background: #281c1e; color: #eeeef2; selection-background-color: #e23a2f; }
+QSlider::groove:horizontal { height: 6px; background: #30262a; border-radius: 3px; }
+QSlider::sub-page:horizontal { background: #e23a2f; border-radius: 3px; }
+QSlider::handle:horizontal { background: white; width: 18px; margin: -6px 0; border-radius: 9px; }
+"""
+
+
+def run(*cmd):
+    """Run a KDE helper if it exists; outside Plasma just skip it."""
+    if shutil.which(cmd[0]) is None:
+        print("skip:", " ".join(cmd))
+        return
+    subprocess.run(cmd, check=False)
+
+
+def kwrite(file, groups, key, value):
+    cmd = ["kwriteconfig6", "--notify", "--file", file]
+    for g in groups:
+        cmd += ["--group", g]
+    if value is None:
+        cmd += ["--key", key, "--delete"]
+    else:
+        cmd += ["--key", key, str(value)]
+    run(*cmd)
+
+
+def read_ini(path):
+    cp = configparser.ConfigParser(interpolation=None, strict=False)
+    cp.optionxform = str
+    try:
+        cp.read(path, encoding="utf-8")
+    except configparser.Error:
+        pass
+    return cp
+
+
+def kdeglobals_value(group, key, default=""):
+    return read_ini(CONFIG / "kdeglobals").get(group, key, fallback=None) or \
+        read_ini("/etc/xdg/kdeglobals").get(group, key, fallback=default)
+
+
+def scheme_colors(path):
+    cp = read_ini(path)
+
+    def rgb(group, key, fb):
+        try:
+            return QColor(*[int(x) for x in cp.get(group, key).split(",")[:3]])
+        except (configparser.Error, ValueError):
+            return QColor(fb)
+    return (rgb("Colors:Window", "BackgroundNormal", "#1e1618"),
+            rgb("Colors:Selection", "BackgroundNormal", "#e23a2f"),
+            rgb("Colors:Window", "ForegroundNormal", "#eeeef2"))
+
+
+def theme_preview(window, accent, text, size=QSize(150, 96)):
+    pm = QPixmap(size)
+    pm.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(window)
+    p.drawRoundedRect(0, 0, size.width(), size.height(), 12, 12)
+    p.setBrush(window.darker(125) if window.lightness() > 60 else window.lighter(140))
+    p.drawRoundedRect(0, 0, size.width(), 22, 12, 12)
+    p.drawRect(0, 11, size.width(), 11)
+    p.setBrush(accent)
+    for i, x in enumerate((size.width() - 18, size.width() - 34, size.width() - 50)):
+        p.setOpacity(1.0 if i == 0 else 0.55)
+        p.drawEllipse(x, 6, 10, 10)
+    p.setOpacity(1.0)
+    p.drawRoundedRect(12, 34, 60, 16, 8, 8)
+    p.setBrush(text)
+    p.setOpacity(0.5)
+    p.drawRoundedRect(12, 60, size.width() - 24, 7, 3, 3)
+    p.drawRoundedRect(12, 74, size.width() - 60, 7, 3, 3)
+    p.end()
+    return pm
+
+
+def wallpaper_path(name):
+    images = WALLPAPERS / name / "contents" / "images"
+    found = sorted(images.glob("*.png")) + sorted(images.glob("*.jpg"))
+    return found[0] if found else None
+
+
+def card(text, pixmap):
+    b = QToolButton()
+    b.setObjectName("card")
+    b.setCheckable(True)
+    b.setText(text)
+    b.setIcon(QIcon(pixmap))
+    b.setIconSize(pixmap.size())
+    b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+    b.setCursor(Qt.CursorShape.PointingHandCursor)
+    return b
+
+
+def header(title, hint):
+    box = QVBoxLayout()
+    h = QLabel(title)
+    h.setObjectName("h1")
+    t = QLabel(hint)
+    t.setObjectName("hint")
+    t.setWordWrap(True)
+    box.addWidget(h)
+    box.addWidget(t)
+    return box
+
+
+class ThemesPage(QWidget):
+    def __init__(self):
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(28, 24, 28, 24)
+        lay.addLayout(header("Темы", "Нажми на карточку, и цвета поменяются сразу во всей системе."))
+        grid = QGridLayout()
+        grid.setSpacing(14)
+        self.group = QButtonGroup(self)
+        current = kdeglobals_value("General", "ColorScheme", "ArabOSRed")
+        for i, (name, title) in enumerate(THEMES):
+            w, a, t = scheme_colors(SCHEMES_DIR / f"{name}.colors")
+            b = card(title, theme_preview(w, a, t))
+            b.setChecked(name == current)
+            b.clicked.connect(lambda _=False, n=name: self.apply(n))
+            self.group.addButton(b)
+            grid.addWidget(b, i // 3, i % 3)
+        lay.addLayout(grid)
+
+        lay.addSpacing(18)
+        lay.addLayout(header("Своя тема", "Возьми за основу красную тему и выбери свой акцентный цвет."))
+        row = QHBoxLayout()
+        self.swatch = QLabel()
+        self.swatch.setFixedSize(44, 44)
+        self.accent = QColor("#1f9d55")
+        self._paint_swatch()
+        pick = QPushButton("Выбрать цвет…")
+        pick.setObjectName("ghost")
+        pick.clicked.connect(self.pick)
+        apply = QPushButton("Применить свою тему")
+        apply.clicked.connect(self.apply_custom)
+        row.addWidget(self.swatch)
+        row.addWidget(pick)
+        row.addWidget(apply)
+        row.addStretch(1)
+        lay.addLayout(row)
+        lay.addStretch(1)
+
+    def _paint_swatch(self):
+        self.swatch.setStyleSheet(f"background:{self.accent.name()}; border-radius:22px;")
+
+    def pick(self):
+        c = QColorDialog.getColor(self.accent, self, "Акцентный цвет")
+        if c.isValid():
+            self.accent = c
+            self._paint_swatch()
+
+    def apply(self, name):
+        run("plasma-apply-colorscheme", name)
+
+    def apply_custom(self):
+        USER_SCHEMES.mkdir(parents=True, exist_ok=True)
+        # plasma-apply-colorscheme ignores a scheme that is already active, so alternate two names.
+        current = kdeglobals_value("General", "ColorScheme", "")
+        name = "ArabOSCustomB" if current == "ArabOSCustomA" else "ArabOSCustomA"
+        other = "ArabOSCustomA" if name == "ArabOSCustomB" else "ArabOSCustomB"
+        c = self.accent
+
+        def trip(q):
+            return f"{q.red()},{q.green()},{q.blue()}"
+        text = (SCHEMES_DIR / "ArabOSRed.colors").read_text(encoding="utf-8")
+        text = text.replace(TEMPLATE_ACCENT, trip(c)).replace(TEMPLATE_DARK, trip(c.darker(120)))
+        text = text.replace(TEMPLATE_LIGHT, trip(c.lighter(125)))
+        text = text.replace("ColorScheme=ArabOSRed", f"ColorScheme={name}")
+        text = text.replace("Name=ArabOS Red", "Name=ArabOS Своя")
+        (USER_SCHEMES / f"{name}.colors").write_text(text, encoding="utf-8")
+        self.apply(name)
+        (USER_SCHEMES / f"{other}.colors").unlink(missing_ok=True)
+        for b in self.group.buttons():
+            b.setChecked(False)
+
+
+class WallpaperPage(QWidget):
+    def __init__(self):
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(28, 24, 28, 24)
+        lay.addLayout(header("Обои", "Обои ставятся на рабочий стол и на экран блокировки."))
+        row = QHBoxLayout()
+        row.setSpacing(14)
+        group = QButtonGroup(self)
+        for name, title in WALLS:
+            path = wallpaper_path(name)
+            pm = QPixmap(str(path)) if path else QPixmap()
+            if pm.isNull():
+                pm = QPixmap(192, 108)
+                pm.fill(QColor("#30262a"))
+            pm = pm.scaled(192, 108, Qt.AspectRatioMode.KeepAspectRatioByExpanding,
+                           Qt.TransformationMode.SmoothTransformation)
+            b = card(title, pm)
+            b.clicked.connect(lambda _=False, p=path: self.apply(p))
+            group.addButton(b)
+            row.addWidget(b)
+        row.addStretch(1)
+        lay.addLayout(row)
+        own = QPushButton("Свои обои — в настройках рабочего стола")
+        own.setObjectName("ghost")
+        own.clicked.connect(lambda: run("systemsettings", "kcm_wallpaper"))
+        lay.addSpacing(12)
+        lay.addWidget(own, alignment=Qt.AlignmentFlag.AlignLeft)
+        lay.addStretch(1)
+
+    def apply(self, path):
+        if path is None:
+            return
+        run("plasma-apply-wallpaperimage", str(path))
+        kwrite("kscreenlockerrc", ["Greeter", "Wallpaper", "org.kde.image", "General"],
+               "Image", f"file://{path}")
+
+
+class FontPage(QWidget):
+    KEYS = (("General", "font", 0), ("General", "menuFont", 0), ("General", "toolBarFont", -1),
+            ("General", "smallestReadableFont", -2), ("WM", "activeFont", 0))
+
+    def __init__(self):
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(28, 24, 28, 24)
+        lay.addLayout(header("Шрифт", "Один шрифт для меню, окон, панели и, если хочешь, терминала."))
+        cur = QFont()
+        cur.fromString(kdeglobals_value("General", "font", "Comic Relief,10"))
+        row = QHBoxLayout()
+        self.family = QFontComboBox()
+        self.family.setCurrentFont(cur)
+        self.size = QSpinBox()
+        self.size.setRange(7, 20)
+        self.size.setValue(cur.pointSize() if cur.pointSize() > 0 else 10)
+        self.size.setSuffix(" пт")
+        row.addWidget(self.family, 1)
+        row.addWidget(self.size)
+        lay.addLayout(row)
+        self.terminal = QCheckBox("Терминал тоже (буквы могут встать неровно, если шрифт не моноширинный)")
+        self.terminal.setChecked(True)
+        lay.addWidget(self.terminal)
+        self.sample = QLabel("Съешь ещё этих мягких французских булок, да выпей чаю. 0123456789")
+        self.sample.setWordWrap(True)
+        self.sample.setStyleSheet("background:#281c1e; border-radius:12px; padding:16px;")
+        lay.addWidget(self.sample)
+        self.family.currentFontChanged.connect(self.update_sample)
+        self.size.valueChanged.connect(self.update_sample)
+        self.update_sample()
+        btns = QHBoxLayout()
+        apply = QPushButton("Применить везде")
+        apply.clicked.connect(self.apply)
+        reset = QPushButton("Вернуть Comic Relief")
+        reset.setObjectName("ghost")
+        reset.clicked.connect(self.reset)
+        btns.addWidget(apply)
+        btns.addWidget(reset)
+        btns.addStretch(1)
+        lay.addLayout(btns)
+        lay.addStretch(1)
+
+    def font_at(self, delta):
+        f = QFont(self.family.currentFont().family())
+        f.setPointSize(max(6, self.size.value() + delta))
+        return f
+
+    def update_sample(self):
+        self.sample.setFont(self.font_at(4))
+
+    def reset(self):
+        self.family.setCurrentFont(QFont("Comic Relief"))
+        self.size.setValue(10)
+        self.apply()
+
+    def apply(self):
+        for group, key, delta in self.KEYS:
+            kwrite("kdeglobals", [group], key, self.font_at(delta).toString())
+        if self.terminal.isChecked():
+            kwrite("kdeglobals", ["General"], "fixed", self.font_at(0).toString())
+        # Tell running KDE apps that fonts changed (KGlobalSettings::FontChanged = 1).
+        run("dbus-send", "--session", "--type=signal", "/KGlobalSettings",
+            "org.kde.KGlobalSettings.notifyChange", "int32:1", "int32:0")
+
+
+class DolphinPage(QWidget):
+    MODES = (("Значки", 0), ("Подробно", 1), ("Компактно", 2))
+
+    def __init__(self):
+        super().__init__()
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(28, 24, 28, 24)
+        lay.addLayout(header("Dolphin", "Как выглядят файлы. Изменения видны после перезапуска Dolphin. "
+                                        "Панель «Места» включается в Dolphin клавишей F9."))
+        grid = QGridLayout()
+        grid.setVerticalSpacing(12)
+        grid.addWidget(QLabel("Цвет темы"), 0, 0)
+        self.scheme = QComboBox()
+        self.scheme.addItem("Как в системе", "")
+        for name, title in THEMES:
+            self.scheme.addItem(title, name)
+        grid.addWidget(self.scheme, 0, 1)
+
+        grid.addWidget(QLabel("Вид"), 1, 0)
+        modes = QHBoxLayout()
+        self.mode_group = QButtonGroup(self)
+        for title, value in self.MODES:
+            r = QRadioButton(title)
+            r.setChecked(value == 0)
+            self.mode_group.addButton(r, value)
+            modes.addWidget(r)
+        modes.addStretch(1)
+        grid.addLayout(modes, 1, 1)
+
+        grid.addWidget(QLabel("Размер значков"), 2, 0)
+        size_row = QHBoxLayout()
+        self.icon = QSlider(Qt.Orientation.Horizontal)
+        self.icon.setRange(0, len(ICON_SIZES) - 1)
+        self.icon.setValue(ICON_SIZES.index(64))
+        self.icon_label = QLabel()
+        self.icon_label.setMinimumWidth(64)
+        self.icon.valueChanged.connect(lambda v: self.icon_label.setText(f"{ICON_SIZES[v]} px"))
+        self.icon_label.setText("64 px")
+        size_row.addWidget(self.icon, 1)
+        size_row.addWidget(self.icon_label)
+        grid.addLayout(size_row, 2, 1)
+
+        self.hidden = QCheckBox("Показывать скрытые файлы")
+        self.previews = QCheckBox("Показывать превью картинок и видео")
+        self.previews.setChecked(True)
+        grid.addWidget(self.hidden, 3, 1)
+        grid.addWidget(self.previews, 4, 1)
+
+        grid.addWidget(QLabel("Шрифт"), 5, 0)
+        font_row = QHBoxLayout()
+        self.system_font = QCheckBox("Как в системе")
+        self.system_font.setChecked(True)
+        self.font = QFontComboBox()
+        self.font.setCurrentFont(QFont("Comic Relief"))
+        self.font.setEnabled(False)
+        self.system_font.toggled.connect(lambda on: self.font.setEnabled(not on))
+        font_row.addWidget(self.system_font)
+        font_row.addWidget(self.font, 1)
+        grid.addLayout(font_row, 5, 1)
+        grid.setColumnStretch(1, 1)
+        lay.addLayout(grid)
+
+        apply = QPushButton("Применить к Dolphin")
+        apply.clicked.connect(self.apply)
+        lay.addSpacing(10)
+        lay.addWidget(apply, alignment=Qt.AlignmentFlag.AlignLeft)
+        lay.addStretch(1)
+
+    def apply(self):
+        scheme = self.scheme.currentData()
+        kwrite("dolphinrc", ["UiSettings"], "ColorScheme", scheme or None)
+        kwrite("dolphinrc", ["General"], "GlobalViewProps", "true")
+        size = ICON_SIZES[self.icon.value()]
+        kwrite("dolphinrc", ["IconsMode"], "IconSize", size)
+        kwrite("dolphinrc", ["IconsMode"], "PreviewSize", size)
+        for mode in ("IconsMode", "DetailsMode", "CompactMode"):
+            kwrite("dolphinrc", [mode], "UseSystemFont", str(self.system_font.isChecked()).lower())
+            if not self.system_font.isChecked():
+                f = QFont(self.font.currentFont().family())
+                f.setPointSize(10)
+                kwrite("dolphinrc", [mode], "ViewFont", f.toString())
+
+        props = Path.home() / ".local/share/dolphin/view_properties/global"
+        props.mkdir(parents=True, exist_ok=True)
+        directory = props / ".directory"
+        cp = read_ini(directory)
+        for group in ("Dolphin", "Settings"):
+            if not cp.has_section(group):
+                cp.add_section(group)
+        cp.set("Dolphin", "ViewMode", str(self.mode_group.checkedId()))
+        cp.set("Dolphin", "PreviewsShown", str(self.previews.isChecked()).lower())
+        cp.set("Dolphin", "HiddenFilesShown", str(self.hidden.isChecked()).lower())
+        cp.set("Settings", "HiddenFilesShown", str(self.hidden.isChecked()).lower())
+        with open(directory, "w", encoding="utf-8") as fh:
+            cp.write(fh, space_around_delimiters=False)
+
+
+class Window(QWidget):
+    PAGES = (("Темы", "preferences-desktop-color"), ("Обои", "preferences-desktop-wallpaper"),
+             ("Шрифт", "preferences-desktop-font"), ("Dolphin", "system-file-manager"))
+
+    def __init__(self):
+        super().__init__()
+        self.setObjectName("root")
+        self.setWindowTitle("Оформление ArabOS")
+        self.resize(880, 600)
+        self.setStyleSheet(STYLE)
+        lay = QHBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(0)
+        side = QVBoxLayout()
+        side.setContentsMargins(0, 0, 0, 0)
+        logo = QLabel()
+        logo.setPixmap(QPixmap(LOGO).scaled(64, 64, Qt.AspectRatioMode.KeepAspectRatio,
+                                            Qt.TransformationMode.SmoothTransformation))
+        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logo.setStyleSheet("background:#241c1f; padding-top:20px;")
+        self.nav = QListWidget()
+        self.nav.setObjectName("nav")
+        self.nav.setFixedWidth(200)
+        for title, icon in self.PAGES:
+            self.nav.addItem(QListWidgetItem(QIcon.fromTheme(icon), title))
+        side.addWidget(logo)
+        side.addWidget(self.nav, 1)
+        self.stack = QStackedWidget()
+        for page in (ThemesPage(), WallpaperPage(), FontPage(), DolphinPage()):
+            self.stack.addWidget(page)
+        self.nav.currentRowChanged.connect(self.stack.setCurrentIndex)
+        self.nav.setCurrentRow(0)
+        lay.addLayout(side)
+        lay.addWidget(self.stack, 1)
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setDesktopFileName("arabos-appearance")
+    app.setWindowIcon(QIcon.fromTheme("arabos", QIcon(LOGO)))
+    win = Window()
+    if "--dolphin" in sys.argv:
+        win.nav.setCurrentRow(3)
+    if "--screenshot" in sys.argv:
+        i = sys.argv.index("--screenshot")
+        win.nav.setCurrentRow(int(sys.argv[i + 2]))
+        win.show()
+        app.processEvents()
+        win.grab().save(sys.argv[i + 1])
+        return 0
+    win.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

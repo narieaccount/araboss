@@ -1,0 +1,15 @@
+[kdeglobals][General]
+ColorScheme=ArabOSRed
+
+[kdeglobals][KDE]
+widgetStyle=Breeze
+
+[kwinrc][org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze
+
+[plasmarc][Theme]
+name=default
+
+[Wallpaper]
+Image=/usr/share/wallpapers/ArabOS/contents/images/1920x1080.png

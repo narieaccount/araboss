@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = grub
+
+[Action]
+Description = Keeping the ArabOS GRUB menu short...
+When = PostTransaction
+Exec = /usr/bin/arabos-grub-tidy

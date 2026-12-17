@@ -1,0 +1,14 @@
+#!/bin/sh
+cat > /usr/lib/os-release <<'EOF'
+NAME="ArabOS"
+PRETTY_NAME="ArabOS v1"
+ID=arabos
+ID_LIKE=arch
+VERSION="1"
+VERSION_ID=1
+BUILD_ID=rolling
+ANSI_COLOR="38;2;226;58;47"
+HOME_URL="https://archlinux.org/"
+DOCUMENTATION_URL="https://wiki.archlinux.org/"
+LOGO=arabos
+EOF

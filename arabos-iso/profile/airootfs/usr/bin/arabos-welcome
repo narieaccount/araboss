@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+import sys
+from pathlib import Path
+
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QFont, QIcon, QPixmap
+from PyQt6.QtWidgets import QApplication, QLabel, QPushButton, QVBoxLayout, QWidget
+
+FLAG = Path.home() / ".config" / "arabos-welcome-done"
+LOGO = "/usr/share/arabos/logo.png"
+
+STYLE = """
+QWidget#root {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 #1f9d55, stop:1 #0f5132);
+}
+QLabel#title { color: white; font-size: 40px; font-weight: bold; }
+QLabel#pill {
+    color: #0f5132; background: rgba(255,255,255,0.92);
+    border-radius: 16px; padding: 6px 18px; font-size: 16px; font-weight: bold;
+}
+QPushButton {
+    color: #0f5132; background: white; border: none;
+    border-radius: 24px; padding: 12px 56px; font-size: 20px; font-weight: bold;
+}
+QPushButton:hover { background: #e8fff0; }
+"""
+
+
+def finish(window):
+    FLAG.parent.mkdir(parents=True, exist_ok=True)
+    FLAG.touch()
+    window.close()
+
+
+def main():
+    if FLAG.exists() and "--force" not in sys.argv:
+        return 0
+    app = QApplication(sys.argv)
+    # Lets KDE match the window to arabos-welcome.desktop, so the taskbar shows our arch icon instead of a generic "W".
+    app.setDesktopFileName("arabos-welcome")
+    app.setWindowIcon(QIcon.fromTheme("arabos", QIcon(LOGO)))
+    app.setFont(QFont("Comic Relief", 11))
+    win = QWidget()
+    win.setObjectName("root")
+    win.setWindowTitle("ArabOS")
+    win.setWindowIcon(app.windowIcon())
+    win.setFixedSize(720, 520)
+    win.setStyleSheet(STYLE)
+
+    logo = QLabel()
+    logo.setPixmap(QPixmap(LOGO).scaled(150, 150, Qt.AspectRatioMode.KeepAspectRatio,
+                                        Qt.TransformationMode.SmoothTransformation))
+    logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+    title = QLabel("Пора начинать!")
+    title.setObjectName("title")
+    title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+    pill = QLabel("основа Arch Linux")
+    pill.setObjectName("pill")
+
+    button = QPushButton("Начать")
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    button.clicked.connect(lambda: finish(win))
+
+    layout = QVBoxLayout(win)
+    layout.setContentsMargins(40, 40, 40, 48)
+    layout.setSpacing(18)
+    layout.addStretch(1)
+    layout.addWidget(logo)
+    layout.addWidget(title)
+    layout.addWidget(pill, alignment=Qt.AlignmentFlag.AlignCenter)
+    layout.addStretch(1)
+    layout.addWidget(button, alignment=Qt.AlignmentFlag.AlignCenter)
+
+    win.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

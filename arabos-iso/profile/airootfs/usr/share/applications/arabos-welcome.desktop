@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ArabOS Welcome
+Name[ru]=Добро пожаловать в ArabOS
+Exec=arabos-welcome --force
+Icon=arabos
+Terminal=false
+Categories=System;

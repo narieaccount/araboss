@@ -1,0 +1,9 @@
+#!/bin/sh
+# Keep the GRUB menu short: just "ArabOS" and Windows.
+f=/etc/grub.d/10_linux
+if [ -f "$f" ]; then
+    sed -i 's/"%s, with Linux %s" "${os}" "${version}"/"%s" "${os}"/' "$f"
+fi
+[ -f /etc/grub.d/30_uefi-firmware ] && chmod -x /etc/grub.d/30_uefi-firmware
+rm -f /boot/initramfs-linux-fallback.img
+exit 0

@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [ { "Name": "Narie" } ],
+        "Category": "Utilities",
+        "Description": "A phone-style folder for your apps",
+        "Description[ru]": "Папка для приложений, как на телефоне",
+        "Icon": "folder-favorites",
+        "Id": "org.arabos.appfamily",
+        "License": "GPL-2.0+",
+        "Name": "App family",
+        "Name[ru]": "Семья приложений",
+        "Version": "1"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=ArabOS
+Description=ArabOS boot splash
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/arabos
+ScriptFile=/usr/share/plymouth/themes/arabos/arabos.script
